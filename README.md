@@ -48,9 +48,18 @@ the file TERMS CLEAN, CAUTION or RED FLAGS.
    excluded from its secondary indexes, and largest-account reads are
    rate-limited). The case file says "not readable" instead of inventing a
    number.
-5. **Tests and build.** 14/14 Vitest tests pass (address parsing, percentiles,
-   verdict thresholds, config extraction), typecheck clean, production build
-   passes.
+5. **Shareable verdicts and creator history.** Every case file generates a
+   1200×630 verdict card (`/api/share-card`, also the case page's og:image)
+   with stamp, counts and headline terms, plus copy-ready post text — Argos
+   never auto-posts. The creator section counts every DBC pool whose creator
+   field is that wallet, straight from the DBC program accounts: the devnet
+   demo creator has exactly 1 launch; a sampled mainnet serial creator has
+   41, all graduated, median liquidity locked 0%. Meteora's DBC index has no
+   creator filter (verified live), so this is an on-chain count, with
+   aggregates withheld above 500 pools rather than estimated.
+6. **Tests and build.** 22/22 Vitest tests pass (address parsing, percentiles,
+   verdict thresholds, config extraction, share text/card terms, creator
+   aggregation), typecheck clean, production build passes.
 
 ## How Meteora is used
 
@@ -73,7 +82,8 @@ the file TERMS CLEAN, CAUTION or RED FLAGS.
 | Graduation threshold (SOL-quoted, n=87) | Median 64.32 SOL |
 | Devnet demo verdict | 7 pass / 0 warn / 0 red flags, TERMS CLEAN |
 | Mainnet example (Fronk) verdict | 5 pass / 0 warn / 1 red flag, graduated |
-| Tests | 14/14 passing, typecheck and production build clean |
+| Tests | 22/22 passing, typecheck and production build clean |
+| Creator history (serial mainnet creator sampled) | 41 launches, 41 graduated, median locked 0% |
 
 ## Verify in 90 seconds (no keys)
 
@@ -94,8 +104,9 @@ open the Baseline screen for the sample behind every percentile.
 ## Screens
 
 - Home — paste a pool or mint, or open the devnet demo / mainnet example.
-- Case file — verdict stamp, scored terms with baseline percentiles, raw terms,
-  explorer links.
+- Case file — verdict stamp, scored terms with baseline percentiles, shareable
+  verdict card (copy link / post text / download), creator history counted
+  on-chain, raw terms, explorer links.
 - Baseline — sample method, distributions, dataset download.
 - Method & Proof — scoring thresholds, honest limits, devnet launch proof.
 
@@ -103,9 +114,9 @@ Screenshots (desktop and phone) are in `docs/`.
 
 ## Honest limits
 
-- Argos reads launch terms, not people. It cannot see the creator's other
-  wallets, off-chain promises, or future demand. TERMS CLEAN is not a buy
-  signal.
+- Argos reads launch terms, not people. Creator history covers this one
+  wallet's DBC pools; it cannot see the creator's other wallets, off-chain
+  promises, or future demand. TERMS CLEAN is not a buy signal.
 - The baseline is a cross-section of indexed launches, not a hall of fame.
   Beating the median is a low bar when the median locks nothing; verdicts use
   fixed thresholds for that reason.

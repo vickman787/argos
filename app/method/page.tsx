@@ -44,6 +44,8 @@ export default function MethodPage() {
         <h2>Honest limits</h2>
         <ul>
           <li>Argos reads launch terms. It cannot tell you whether a token will go up, or whether a creator is honest off-chain.</li>
+          <li>Creator history counts every DBC pool whose creator field is that one wallet, read from the DBC program accounts (Meteora&apos;s index has no creator filter). It cannot see the creator&apos;s other wallets. Above 500 pools, graduated and median-lock aggregates are withheld rather than estimated.</li>
+          <li>The shareable verdict card is generated from the same case read as the page. Copying post text never posts anything.</li>
           <li>Holder concentration can be unreadable on public RPCs, which rate-limit that call; Argos retries, then says so.</li>
           <li>The baseline is a cross-section of indexed launches, not only recent ones, and most sampled launches are inactive.</li>
           <li>A clean stamp means the terms pass these checks. It is not a promise the token is a good buy.</li>
