@@ -1,0 +1,108 @@
+# Argos — method
+
+How Argos reads a Meteora DBC launch, where the baseline comes from, and what
+the verdicts do and do not mean.
+
+## Reading a launch
+
+Paste a DBC pool address or a token mint. Argos resolves it on Solana mainnet
+(read-only) or devnet:
+
+- Pool address: read directly with the DBC SDK (`getPool`, then `getPoolConfig`
+  on the pool's config account).
+- Mint on mainnet: resolved to its pool through Meteora's DBC index
+  (`https://dbc.datapi.meteora.ag/pools`), then read on-chain the same way.
+  The index supplies identity fields only (names, mints, creator, config
+  address); every scored term is read from chain.
+- Mint on devnet: resolved with the SDK's `getPoolByBaseMint`.
+
+Fields extracted from the pool and config accounts: creator, fee claimer,
+leftover receiver, base fee (cliff fee and scheduler factors), dynamic fee
+enabled or not, creator trading-fee percentage, migration target and quote
+threshold, permanent-locked and unlocked liquidity percentages, metadata
+authority option, quote reserve and graduation progress, and holder
+concentration. If a field cannot be read, the case file says "not readable"
+instead of guessing.
+
+Fee scheduler reading, verified against SDK 2.0.0: `firstFactor` is the number
+of periods, `secondFactor` the period frequency, `thirdFactor` the reduction
+factor. The starting fee comes from `feeNumeratorToBps(cliffFeeNumerator)` and
+the ending fee from `calculateFeeSchedulerEndingBaseFeeBps`.
+
+## The baseline
+
+Every percentile in a case file comes from `data/baseline-a.json` + `data/baseline-b.json` (two shards of one dataset, merged in `lib/baseline.ts`), sampled by
+`scripts/baseline.ts` (`npm run baseline`) on 2026-12-30. The site reads that
+file; no number is hand-typed.
+
+Method: systematic sample across Meteora's DBC index — the first entry of every
+150th page (page_size 20), 100 pages spread across the first 15,000 pages. The
+index held 1,971,881 pools at sampling time and its ordering is not
+chronological, so this is a cross-section of indexed launches, not only recent
+ones. Each sampled pool and config was read from Solana mainnet (read-only).
+100 launches were attempted; 99 had readable pool and config accounts and form
+the baseline. The one unreadable launch was excluded and counted.
+
+Distributions in the sample:
+
+| Field | n | min | 25th | median | 75th | max |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Starting fee (bps) | 99 | 1 | 25 | 25 | 150 | 9,900 |
+| Ending fee (bps) | 99 | 1 | 25 | 25 | 100 | 4,000 |
+| Creator fee share (%) | 99 | 0 | 0 | 0 | 100 | 100 |
+| Permanent locked liquidity (%) | 99 | 0 | 0 | 0 | 100 | 100 |
+| Unlocked liquidity (%) | 99 | 0 | 0 | 89 | 100 | 100 |
+| Graduation threshold, SOL-quoted only (SOL) | 87 | ~0 | 10.95 | 64.32 | 85 | 600 |
+| Pool creation fee (SOL) | 99 | 0 | 0 | 0 | 0 | 0 |
+
+Headline finding: the median sampled launch permanently locks **0%** of its
+graduation liquidity and charges a flat **25 bps** fee with no anti-sniper
+decay. Creator fee share is bimodal — most launches sit at 0% or 100%.
+
+Percentiles are context only. A percentile says where a launch sits in this
+sample; it never changes a verdict. Percentiles are only shown when the sample
+for that field has at least 10 launches.
+
+## Scoring thresholds
+
+Verdicts use fixed thresholds in `lib/scoring.ts`, shown on the Method screen:
+
+| Check | Pass | Warn | Red flag |
+| --- | --- | --- | --- |
+| Anti-sniper scheduler starting fee | ≥ 1000 bps | ≥ 300 bps | < 300 bps |
+| Flat fee, no scheduler | ≤ 200 bps | ≤ 500 bps | > 500 bps |
+| Steady / ending fee | ≤ 200 bps | ≤ 500 bps | > 500 bps |
+| Creator fee share | ≤ 50% | ≤ 80% | > 80% |
+| Permanent locked liquidity | ≥ 50% | ≥ 10% | < 10% |
+| Migration target | DAMM v2 | DAMM v1 (deprecated) | — |
+| Metadata authority | Immutable | Mutable | — |
+| Dynamic fee | Enabled | — | Disabled is shown as info |
+| Top-10 holders (excluding curve vault) | ≤ 30% | ≤ 60% | > 60% |
+
+Holder concentration is shown as info, not scored, when the pool has already
+graduated (the top holder is then likely the migrated pool vault) or when it
+cannot be read.
+
+The stamp on a case file: **TERMS CLEAN** when nothing warns or fails,
+**CAUTION** when something warns, **RED FLAGS** when something fails. A clean
+stamp means the launch terms pass these checks. It is not a promise the token
+is a good buy.
+
+## Honest limits
+
+- Argos reads launch terms. It does not read the creator's other wallets,
+  off-chain promises, social accounts, or whether anyone will buy.
+- The baseline is a cross-section of the DBC index, not a curated set of good
+  launches. Being above the median is not the same as being safe — the median
+  launch locks nothing.
+- Holder concentration depends on RPC access. Public RPCs rate-limit
+  `getTokenLargestAccounts` hard; Argos retries, then falls back to a
+  token-account scan. On the public devnet RPC, SPL Token accounts are
+  excluded from secondary indexes, so the Argos devnet demo currently shows
+  holder concentration as "not readable" rather than inventing a number. A
+  provider RPC may read it.
+- Graduation progress is quote reserve against the config's migration
+  threshold at read time. It moves with every trade.
+- Mainnet data is read-only. Argos never asks for a wallet, never signs, and
+  never sends a mainnet transaction. The only launch Argos made is its own
+  devnet demo (see `docs/PROOF.md`).

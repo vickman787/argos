@@ -1,0 +1,55 @@
+{
+  "network": "devnet",
+  "name": "Argos",
+  "symbol": "ARGOS",
+  "payer": "66z5w1tzcjCGRXipHFWqr8BSUfUmZvHA27WbaZzJXkug",
+  "config": "3FyY8vAeagTxobzKifZTFyU4jGNgufQ8WkF16NRkWkng",
+  "mint": "8t2zf5BTbic7np3gSXeFeoHXA9eusGLX4Vhssn8xnJRL",
+  "pool": "CGitrYS3Rio6nkZ2vJEv44GNJeHjAGS1R4oJwptYr3fj",
+  "configTx": "2w8zjziJwegBhjtgPApd4RpTYHn4YxRQWFxt6z3yQbmeA2P6MZsJA67dZfr7i87TAyVYELeKmAjvCcWR2nUGLpbj",
+  "poolTx": "3kj4AYS3Qd7Q712i8jCeu82cWeXp1rPeTitjssaYzNqqCWw42BkjPYujnqRdRwXgPDMdVBdqfoNvwyS2gwn2i7jL",
+  "buyTx": "4Gv1634xHHFx2Ktsy7CLe2ZqtBrpzA7epzgG3vmLU7cnduhV2uxMiWJtzT9jES1jJrJXkERDN5MozXUuLnKyjFJX",
+  "buyQuote": {
+    "amountInSol": 0.01,
+    "minimumAmountOut": "2369668168599",
+    "expectedAmountOut": "2494387545894"
+  },
+  "preset": {
+    "name": "Argos",
+    "symbol": "ARGOS",
+    "totalTokenSupply": 1000000000,
+    "tokenDecimals": 6,
+    "leftover": 0,
+    "tokenAuthority": "Immutable",
+    "initialMarketCapSol": 2,
+    "migrationMarketCapSol": 20,
+    "feeScheduler": {
+      "startingFeeBps": 5000,
+      "endingFeeBps": 100,
+      "numberOfPeriod": 60,
+      "totalDurationSeconds": 300,
+      "mode": "FeeSchedulerExponential"
+    },
+    "dynamicFeeEnabled": true,
+    "collectFeeMode": "QuoteToken",
+    "creatorTradingFeePercentage": 50,
+    "poolCreationFeeSol": 0.001,
+    "migrationTarget": "DAMM v2",
+    "migrationFeeOption": "FixedBps25",
+    "liquidity": {
+      "partnerPermanentLocked": 50,
+      "creatorPermanentLocked": 50,
+      "partnerUnlocked": 0,
+      "creatorUnlocked": 0
+    },
+    "buySol": 0.01
+  },
+  "launchedAt": "2026-12-30T06:38:16.827Z",
+  "explorer": {
+    "pool": "https://explorer.solana.com/address/CGitrYS3Rio6nkZ2vJEv44GNJeHjAGS1R4oJwptYr3fj?cluster=devnet",
+    "mint": "https://explorer.solana.com/address/8t2zf5BTbic7np3gSXeFeoHXA9eusGLX4Vhssn8xnJRL?cluster=devnet",
+    "configTx": "https://explorer.solana.com/tx/2w8zjziJwegBhjtgPApd4RpTYHn4YxRQWFxt6z3yQbmeA2P6MZsJA67dZfr7i87TAyVYELeKmAjvCcWR2nUGLpbj?cluster=devnet",
+    "poolTx": "https://explorer.solana.com/tx/3kj4AYS3Qd7Q712i8jCeu82cWeXp1rPeTitjssaYzNqqCWw42BkjPYujnqRdRwXgPDMdVBdqfoNvwyS2gwn2i7jL?cluster=devnet",
+    "buyTx": "https://explorer.solana.com/tx/4Gv1634xHHFx2Ktsy7CLe2ZqtBrpzA7epzgG3vmLU7cnduhV2uxMiWJtzT9jES1jJrJXkERDN5MozXUuLnKyjFJX?cluster=devnet"
+  }
+}
