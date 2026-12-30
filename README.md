@@ -43,11 +43,17 @@ the file TERMS CLEAN, CAUTION or RED FLAGS.
    against the baseline. A real mainnet example in the sample, Fronk, scores
    5 pass / 0 warn / 1 red flag — its red flag is 0% permanent locked
    liquidity, exactly the median behaviour.
-4. **Unreadable stays unreadable.** Holder concentration for the devnet demo
-   cannot be read through the public devnet RPC (SPL Token accounts are
-   excluded from its secondary indexes, and largest-account reads are
-   rate-limited). The case file says "not readable" instead of inventing a
-   number.
+4. **Holder reads are bounded and honest.** Holder concentration races two
+   retry-free reads in parallel (largest accounts + token-account scan,
+   curve vault excluded) inside a 4-second budget, so it never blocks the
+   verdict or the share card. Mainnet Fronk reads via the scan (top holder
+   99.99% of supply across 7 token accounts, shown as info after
+   graduation). The devnet demo still cannot be read through the public
+   devnet RPC (SPL Token accounts are excluded from its secondary indexes,
+   and largest-account reads are rate-limited), so its case file says
+   "not readable" — fast — instead of inventing a number. A server-side
+   provider RPC (`SOLANA_RPC_URL` / `SOLANA_DEVNET_RPC_URL` env, never
+   client-exposed) makes both reliable.
 5. **Shareable verdicts and creator history.** Every case file generates a
    1200×630 verdict card (`/api/share-card`, also the case page's og:image)
    with stamp, counts and headline terms, plus copy-ready post text — Argos
@@ -57,9 +63,10 @@ the file TERMS CLEAN, CAUTION or RED FLAGS.
    41, all graduated, median liquidity locked 0%. Meteora's DBC index has no
    creator filter (verified live), so this is an on-chain count, with
    aggregates withheld above 500 pools rather than estimated.
-6. **Tests and build.** 22/22 Vitest tests pass (address parsing, percentiles,
+6. **Tests and build.** 27/27 Vitest tests pass (address parsing, percentiles,
    verdict thresholds, config extraction, share text/card terms, creator
-   aggregation), typecheck clean, production build passes.
+   aggregation, holder math/fallback/timeout), typecheck clean, production
+   build passes.
 
 ## How Meteora is used
 
@@ -69,7 +76,7 @@ the file TERMS CLEAN, CAUTION or RED FLAGS.
 | `@meteora-ag/dynamic-bonding-curve-sdk@2.0.0` (pinned) | `lib/chain.ts` | `getPool`, `getPoolConfig`, `getPoolByBaseMint` reads for every case file |
 | DBC SDK launch flow | `scripts/launch-devnet.ts` | `createConfig2`, `createPool`, `swapQuote2` + `swap2` for the devnet ARGOS launch and first buy |
 | DBC index `dbc.datapi.meteora.ag/pools` | `lib/chain.ts`, `scripts/baseline.ts` | Identity lookup (mint to pool) and baseline sampling; scored terms always read from chain |
-| Solana RPC (mainnet read-only, devnet) | `lib/chain.ts` | Pool/config accounts, reserves, holder reads. Env overrides `SOLANA_MAINNET_RPC` / `SOLANA_DEVNET_RPC` |
+| Solana RPC (mainnet read-only, devnet) | `lib/chain.ts`, `lib/holders.ts` | Pool/config accounts, reserves, bounded holder reads. Server-only env overrides `SOLANA_RPC_URL` / `SOLANA_DEVNET_RPC_URL` (legacy `SOLANA_MAINNET_RPC` / `SOLANA_DEVNET_RPC` also honoured) |
 
 ## Measured
 
@@ -82,7 +89,8 @@ the file TERMS CLEAN, CAUTION or RED FLAGS.
 | Graduation threshold (SOL-quoted, n=87) | Median 64.32 SOL |
 | Devnet demo verdict | 7 pass / 0 warn / 0 red flags, TERMS CLEAN |
 | Mainnet example (Fronk) verdict | 5 pass / 0 warn / 1 red flag, graduated |
-| Tests | 22/22 passing, typecheck and production build clean |
+| Tests | 27/27 passing, typecheck and production build clean |
+| Cold case read (measured 2026-12-30) | ~2.3s local for devnet demo and Fronk; holder read budget 4s, no retries |
 | Creator history (serial mainnet creator sampled) | 41 launches, 41 graduated, median locked 0% |
 
 ## Verify in 90 seconds (no keys)

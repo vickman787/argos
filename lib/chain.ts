@@ -1,5 +1,5 @@
 import { Connection, PublicKey } from "@solana/web3.js";
-import { NATIVE_MINT, TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from "@solana/spl-token";
+import { NATIVE_MINT } from "@solana/spl-token";
 import BN from "bn.js";
 import {
   DynamicBondingCurveClient,
@@ -8,10 +8,25 @@ import {
 } from "@meteora-ag/dynamic-bonding-curve-sdk";
 import type { Baseline, CaseFields, CaseFile, Network } from "./types";
 import { buildFindings, summarize } from "./scoring";
+import { readHolderConcentration } from "./holders";
 
+// Server-only RPC overrides (never NEXT_PUBLIC_*; keys stay off the client).
+// A provider RPC (e.g. an unrestricted Helius key) makes holder reads
+// reliable; public endpoints hard-429 getTokenLargestAccounts.
 export const RPC_URLS: Record<Network, string> = {
-  mainnet: process.env.SOLANA_MAINNET_RPC || "https://api.mainnet-beta.solana.com",
-  devnet: process.env.SOLANA_DEVNET_RPC || "https://api.devnet.solana.com",
+  mainnet:
+    process.env.SOLANA_RPC_URL ||
+    process.env.SOLANA_MAINNET_RPC ||
+    "https://api.mainnet-beta.solana.com",
+  devnet:
+    process.env.SOLANA_DEVNET_RPC_URL ||
+    process.env.SOLANA_DEVNET_RPC ||
+    "https://api.devnet.solana.com",
+};
+
+export const HAS_CUSTOM_RPC: Record<Network, boolean> = {
+  mainnet: Boolean(process.env.SOLANA_RPC_URL || process.env.SOLANA_MAINNET_RPC),
+  devnet: Boolean(process.env.SOLANA_DEVNET_RPC_URL || process.env.SOLANA_DEVNET_RPC),
 };
 
 const bnNum = (v: unknown): number | null => {
@@ -52,64 +67,6 @@ export async function datapiLookup(query: string): Promise<DatapiPool | null> {
     return json.data?.find((d) => d.address === query || d.token_x.address === query) ?? null;
   } catch {
     return null;
-  }
-}
-
-async function holderConcentration(
-  connection: Connection,
-  mint: PublicKey,
-  exclude: string[],
-): Promise<Pick<CaseFields, "top1HolderPercentage" | "top5HolderPercentage" | "top10HolderPercentage" | "holderAccountsSampled">> {
-  const empty = { top1HolderPercentage: null, top5HolderPercentage: null, top10HolderPercentage: null, holderAccountsSampled: null };
-  try {
-    const supply = await connection.getTokenSupply(mint, "confirmed");
-    const total = supply.value.uiAmount;
-    if (!total) return empty;
-    let amounts: number[] | null = null;
-    let sampled = 0;
-    try {
-      // Public RPCs rate-limit this call hard; retry twice with backoff.
-      let largest = null;
-      for (let attempt = 0; attempt < 3 && !largest; attempt++) {
-        try {
-          largest = await connection.getTokenLargestAccounts(mint, "confirmed");
-        } catch {
-          if (attempt < 2) await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
-        }
-      }
-      if (!largest) throw new Error("largest accounts unreadable");
-      sampled = largest.value.length;
-      amounts = largest.value
-        .filter((a) => !exclude.includes(a.address.toBase58()))
-        .map((a) => a.uiAmount ?? 0);
-    } catch {
-      // Public RPCs often reject getTokenLargestAccounts. Fall back to scanning
-      // token accounts for this mint, reading only the amount field (offset 64).
-      amounts = [];
-      for (const programId of [TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID]) {
-        const accounts = await connection.getProgramAccounts(programId, {
-          dataSlice: { offset: 64, length: 8 },
-          filters: [{ memcmp: { offset: 0, bytes: mint.toBase58() } }],
-        });
-        sampled += accounts.length;
-        for (const account of accounts) {
-          if (exclude.includes(account.pubkey.toBase58())) continue;
-          const raw = account.account.data.readBigUInt64LE(0);
-          amounts.push(Number(raw) / 10 ** supply.value.decimals);
-        }
-      }
-    }
-    if (!amounts.length) return empty;
-    amounts.sort((a, b) => b - a);
-    const share = (n: number) => (amounts.slice(0, n).reduce((s, x) => s + x, 0) / total) * 100;
-    return {
-      top1HolderPercentage: share(1),
-      top5HolderPercentage: share(5),
-      top10HolderPercentage: share(10),
-      holderAccountsSampled: sampled,
-    };
-  } catch {
-    return empty;
   }
 }
 
@@ -186,6 +143,7 @@ export function extractFields(poolState: any, config: any, quoteDecimals: number
     top5HolderPercentage: null,
     top10HolderPercentage: null,
     holderAccountsSampled: null,
+    holderSource: null,
   };
 }
 
@@ -202,6 +160,14 @@ async function buildCase(
   if (!pool?.poolState) return null;
   const ps = pool.poolState;
   const configAddress = ps.config.toBase58();
+  // Holder read runs in parallel with config/name reads, hard-budgeted so it
+  // can never block the verdict or the share card (see lib/holders.ts).
+  const holderPromise = readHolderConcentration({
+    rpcUrl: RPC_URLS[network],
+    mint: ps.baseMint.toBase58(),
+    exclude: [ps.baseVault.toBase58()],
+    budgetMs: HAS_CUSTOM_RPC[network] ? 6000 : 4000,
+  });
   const config = await client.state.getPoolConfig(new PublicKey(configAddress)).catch(() => null);
   if (!config) return null;
 
@@ -230,10 +196,7 @@ async function buildCase(
   }
 
   const fields = extractFields(ps, config, quoteDecimals, quoteSymbol);
-  Object.assign(
-    fields,
-    await holderConcentration(connection, ps.baseMint, [ps.baseVault.toBase58()]),
-  );
+  Object.assign(fields, await holderPromise);
   const findings = buildFindings(fields, baseline);
   const cluster = network === "devnet" ? "?cluster=devnet" : "";
   return {

@@ -150,10 +150,10 @@ export function buildFindings(fields: CaseFields, baseline: Baseline | null): Fi
     const v = fields.top10HolderPercentage;
     add("holders", "Top 10 holders (excl. curve vault)", `${round(v)}% of supply`,
       fields.isMigrated ? "info" : v <= 30 ? "pass" : v <= 60 ? "warn" : "fail",
-      `Largest holder ${fields.top1HolderPercentage === null ? "not readable" : `${round(fields.top1HolderPercentage)}%`}, top 5 ${fields.top5HolderPercentage === null ? "not readable" : `${round(fields.top5HolderPercentage)}%`}, from ${fields.holderAccountsSampled ?? 0} token accounts. The bonding-curve vault holding unsold supply is excluded.${fields.isMigrated ? " This launch has graduated, so the largest account is likely the migrated pool vault and the number is shown for context, not scored." : " Fresh launches naturally concentrate; treat this as a size warning, not proof of a rug."}`);
+      `Largest holder ${fields.top1HolderPercentage === null ? "not readable" : `${round(fields.top1HolderPercentage)}%`}, top 5 ${fields.top5HolderPercentage === null ? "not readable" : `${round(fields.top5HolderPercentage)}%`}, from ${fields.holderAccountsSampled ?? 0} token accounts (${fields.holderSource === "token-account-scan" ? "token-account scan" : "largest-accounts read"}). The bonding-curve vault holding unsold supply is excluded.${fields.isMigrated ? " This launch has graduated, so the largest account is likely the migrated pool vault and the number is shown for context, not scored." : " Fresh launches naturally concentrate; treat this as a size warning, not proof of a rug."}`);
   } else {
     add("holders", "Holder concentration", "not readable", "info",
-      "Largest token accounts could not be read for this mint, so no concentration number is shown.");
+      "Largest token accounts could not be read for this mint within a few seconds (public RPCs rate-limit that call), so no concentration number is shown and this check is not scored.");
   }
 
   return findings;

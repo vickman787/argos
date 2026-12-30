@@ -7,6 +7,9 @@ import demoJson from "@/data/demo.json";
 // case API, share card and page metadata all read the same case file.
 const cache = new Map<string, { at: number; body: CaseFile }>();
 const CACHE_MS = 300_000;
+// Cases whose holder read failed are cached briefly so a later view retries
+// the read instead of serving "not readable" for the full five minutes.
+const CACHE_MS_HOLDER_MISSING = 60_000;
 
 export async function getCaseCached(
   address: string,
@@ -14,7 +17,8 @@ export async function getCaseCached(
 ): Promise<CaseFile | null> {
   const key = `${hint ?? "auto"}:${address}`;
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.body;
+  const ttl = hit?.body.fields.holderSource ? CACHE_MS : CACHE_MS_HOLDER_MISSING;
+  if (hit && Date.now() - hit.at < ttl) return hit.body;
   const knownToken =
     address === demoJson.pool || address === demoJson.mint
       ? { name: demoJson.name, symbol: demoJson.symbol }

@@ -247,3 +247,100 @@ describe("creator history aggregation", () => {
     expect(line).not.toContain("median");
   });
 });
+
+import { concentrationFromAmounts, readHolderConcentration } from "../lib/holders";
+
+describe("holder concentration", () => {
+  it("computes top1/5/10 shares of supply", () => {
+    const r = concentrationFromAmounts([50, 25, 10, 5, 5, 5], 100, 6, "largest-accounts");
+    expect(r.top1HolderPercentage).toBe(50);
+    expect(r.top5HolderPercentage).toBe(95);
+    expect(r.top10HolderPercentage).toBe(100);
+    expect(r.holderSource).toBe("largest-accounts");
+  });
+  it("empty amounts or zero supply stay not readable", () => {
+    expect(concentrationFromAmounts([], 100, 0, "largest-accounts").holderSource).toBeNull();
+    expect(concentrationFromAmounts([1], 0, 1, "largest-accounts").top10HolderPercentage).toBeNull();
+  });
+
+  const jsonRes = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+  it("falls back to token-account scan when largest-accounts 429s, excluding the vault", async () => {
+    const amount = (ui: number) => {
+      const b = Buffer.alloc(8);
+      b.writeBigUInt64LE(BigInt(ui * 1e6));
+      return b.toString("base64");
+    };
+    const fakeFetch = (async (_url: string, init: { body: string }) => {
+      const { method } = JSON.parse(init.body);
+      if (method === "getTokenSupply")
+        return jsonRes({ result: { value: { uiAmount: 1000, decimals: 6 } } });
+      if (method === "getAccountInfo")
+        return jsonRes({ result: { value: { owner: "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb" } } });
+      if (method === "getTokenLargestAccounts")
+        return jsonRes({ error: { code: 429, message: "Too many requests" } }, 429);
+      if (method === "getProgramAccounts")
+        return jsonRes({
+          result: [
+            { pubkey: "VaultAcct", account: { data: [amount(900), "base64"] } },
+            { pubkey: "BuyerAcct", account: { data: [amount(25), "base64"] } },
+            { pubkey: "OtherAcct", account: { data: [amount(5), "base64"] } },
+          ],
+        });
+      throw new Error(method);
+    }) as typeof fetch;
+    const r = await readHolderConcentration({
+      rpcUrl: "https://example.invalid",
+      mint: "Mint111",
+      exclude: ["VaultAcct"],
+      budgetMs: 2000,
+      fetchFn: fakeFetch,
+    });
+    expect(r.holderSource).toBe("token-account-scan");
+    expect(r.top1HolderPercentage).toBe(2.5);
+    expect(r.top10HolderPercentage).toBe(3);
+    expect(r.holderAccountsSampled).toBe(3);
+  });
+
+  it("returns not readable fast when every route fails, never retries", async () => {
+    let calls = 0;
+    const fakeFetch = (async (_url: string, init: { body: string }) => {
+      calls++;
+      const { method } = JSON.parse(init.body);
+      if (method === "getTokenSupply")
+        return jsonRes({ result: { value: { uiAmount: 1000, decimals: 6 } } });
+      if (method === "getAccountInfo")
+        return jsonRes({ result: { value: { owner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" } } });
+      return jsonRes({ error: { code: 429, message: "Too many requests" } }, 429);
+    }) as typeof fetch;
+    const started = Date.now();
+    const r = await readHolderConcentration({
+      rpcUrl: "https://example.invalid",
+      mint: "Mint222",
+      exclude: [],
+      budgetMs: 2000,
+      fetchFn: fakeFetch,
+    });
+    expect(r.holderSource).toBeNull();
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(calls).toBe(4); // supply + mint info + largest + scan, no retries
+  });
+
+  it("honours the budget when RPC hangs", async () => {
+    const fakeFetch = ((_url: string, init: { signal: AbortSignal }) =>
+      new Promise((_resolve, reject) => {
+        init.signal.addEventListener("abort", () => reject(new Error("aborted")));
+      })) as unknown as typeof fetch;
+    const started = Date.now();
+    const r = await readHolderConcentration({
+      rpcUrl: "https://example.invalid",
+      mint: "Mint333",
+      exclude: [],
+      budgetMs: 300,
+      fetchFn: fakeFetch,
+    });
+    expect(r.holderSource).toBeNull();
+    expect(Date.now() - started).toBeLessThan(1500);
+  });
+});

@@ -122,12 +122,19 @@ post text is generated in `lib/share.ts`; Argos never posts it.
 - The baseline is a cross-section of the DBC index, not a curated set of good
   launches. Being above the median is not the same as being safe — the median
   launch locks nothing.
-- Holder concentration depends on RPC access. Public RPCs rate-limit
-  `getTokenLargestAccounts` hard; Argos retries, then falls back to a
-  token-account scan. On the public devnet RPC, SPL Token accounts are
-  excluded from secondary indexes, so the Argos devnet demo currently shows
-  holder concentration as "not readable" rather than inventing a number. A
-  provider RPC may read it.
+- Holder concentration depends on RPC access. Measured 2026-12-30: public
+  RPCs hard-429 `getTokenLargestAccounts` on mainnet and devnet, and the
+  public devnet RPC excludes SPL Token accounts from secondary indexes, so
+  neither route reads the Argos devnet demo there. Argos races both routes
+  in parallel with raw, retry-free calls inside a 4-second budget (6s on a
+  provider RPC) and excludes the bonding-curve vault; first success wins
+  and the case file names the route used. Mainnet Token-2022 launches read
+  via the token-account scan (Fronk: 7 accounts, top holder 99.99%). When
+  both routes fail, the check shows "not readable", is not scored, and the
+  case/card still render in seconds. Setting server-only
+  `SOLANA_RPC_URL` / `SOLANA_DEVNET_RPC_URL` (a provider RPC with an
+  unrestricted key; domain-restricted keys break server-side) makes holder
+  reads reliable on both networks.
 - Graduation progress is quote reserve against the config's migration
   threshold at read time. It moves with every trade.
 - Mainnet data is read-only. Argos never asks for a wallet, never signs, and

@@ -31,6 +31,8 @@ export interface CaseFields {
   top5HolderPercentage: number | null;
   top10HolderPercentage: number | null;
   holderAccountsSampled: number | null;
+  /** How holder concentration was read, or null when not readable. */
+  holderSource?: "largest-accounts" | "token-account-scan" | null;
 }
 
 export interface Finding {
