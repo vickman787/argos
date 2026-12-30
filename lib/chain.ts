@@ -239,6 +239,10 @@ async function fetchCaseOnNetwork(
     return null;
   }
   const connection = new Connection(RPC_URLS.devnet, "confirmed");
+  // Cheap existence check first: getPoolByBaseMint is a program-wide scan,
+  // and a mainnet-only mint (USDC, PYUSD…) has no devnet account at all.
+  const account = await connection.getAccountInfo(new PublicKey(address), "confirmed").catch(() => null);
+  if (!account) return null;
   const client = new DynamicBondingCurveClient(connection, "confirmed");
   const found = await client.state.getPoolByBaseMint(new PublicKey(address)).catch(() => null);
   if (!found) return null;
