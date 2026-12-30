@@ -1,0 +1,124 @@
+# Argos
+
+**A hundred eyes on every Meteora launch.**
+
+Before you buy the launch, open its case file. Paste a Meteora DBC (Dynamic
+Bonding Curve) pool address or token mint and Argos reads the creator, fees,
+lock and graduation terms from chain, then scores them against real launches.
+No wallet, no signup.
+
+Live: https://argos.verdiktlabs.site
+
+Built for Meteora Shipmas, Challenge 5 (Ship It), devnet tier. Argos launched
+its own demo token on Solana devnet through DBC and runs on it end to end.
+
+> When Argos died, Hera set his hundred eyes into her peacock's tail.
+
+## Who it is for
+
+Buyers checking a launch before buying. A DBC launch's terms — how hard the
+anti-sniper fee bites, what share of fees the creator keeps, whether graduation
+liquidity is locked or can walk away, where the curve migrates — are all on
+chain, but they sit in config accounts nobody opens before aping. Argos opens
+them, puts each number next to where it sits among real launches, and stamps
+the file TERMS CLEAN, CAUTION or RED FLAGS.
+
+## Evidence
+
+1. **Real baseline, stated honestly.** 99 real DBC launches sampled
+   systematically across Meteora's DBC index (1,971,881 pools at sampling time,
+   2026-12-30) and read from Solana mainnet. The median sampled launch
+   permanently locks **0%** of its graduation liquidity and charges a flat
+   **25 bps** fee with no anti-sniper decay. Dataset and method ship in the
+   repo (`data/baseline-a.json` + `data/baseline-b.json`, `docs/METHOD.md`); the site reads the file, no
+   hand-typed numbers.
+2. **A real devnet launch, not a mock.** Argos (ARGOS) was launched on Solana
+   devnet via DBC: config, pool and a first 0.01 devnet SOL buy, all finalized.
+   Pool `CGitrYS3Rio6nkZ2vJEv44GNJeHjAGS1R4oJwptYr3fj`, mint
+   `8t2zf5BTbic7np3gSXeFeoHXA9eusGLX4Vhssn8xnJRL`. Exact preset, addresses and
+   explorer links in `docs/PROOF.md`.
+3. **Argos passes its own checks.** The demo preset (50% to 1% anti-sniper
+   decay over 300 seconds, 100% permanent-locked graduation liquidity, DAMM v2
+   migration, immutable metadata) scores **7 pass / 0 warn / 0 red flags**
+   against the baseline. A real mainnet example in the sample, Fronk, scores
+   5 pass / 0 warn / 1 red flag — its red flag is 0% permanent locked
+   liquidity, exactly the median behaviour.
+4. **Unreadable stays unreadable.** Holder concentration for the devnet demo
+   cannot be read through the public devnet RPC (SPL Token accounts are
+   excluded from its secondary indexes, and largest-account reads are
+   rate-limited). The case file says "not readable" instead of inventing a
+   number.
+5. **Tests and build.** 14/14 Vitest tests pass (address parsing, percentiles,
+   verdict thresholds, config extraction), typecheck clean, production build
+   passes.
+
+## How Meteora is used
+
+| Piece | Where | What it does |
+| --- | --- | --- |
+| DBC program `dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN` | `lib/chain.ts`, `scripts/launch-devnet.ts` | Same program ID on mainnet and devnet, per Meteora's DBC developer guide |
+| `@meteora-ag/dynamic-bonding-curve-sdk@2.0.0` (pinned) | `lib/chain.ts` | `getPool`, `getPoolConfig`, `getPoolByBaseMint` reads for every case file |
+| DBC SDK launch flow | `scripts/launch-devnet.ts` | `createConfig2`, `createPool`, `swapQuote2` + `swap2` for the devnet ARGOS launch and first buy |
+| DBC index `dbc.datapi.meteora.ag/pools` | `lib/chain.ts`, `scripts/baseline.ts` | Identity lookup (mint to pool) and baseline sampling; scored terms always read from chain |
+| Solana RPC (mainnet read-only, devnet) | `lib/chain.ts` | Pool/config accounts, reserves, holder reads. Env overrides `SOLANA_MAINNET_RPC` / `SOLANA_DEVNET_RPC` |
+
+## Measured
+
+| Measure | Value |
+| --- | --- |
+| Baseline sample | 99 readable of 100 attempted, from an index of 1,971,881 pools |
+| Median permanent locked liquidity | 0% |
+| Median starting / ending fee | 25 bps / 25 bps (flat, no decay) |
+| Creator fee share | Bimodal: median 0%, 75th percentile 100% |
+| Graduation threshold (SOL-quoted, n=87) | Median 64.32 SOL |
+| Devnet demo verdict | 7 pass / 0 warn / 0 red flags, TERMS CLEAN |
+| Mainnet example (Fronk) verdict | 5 pass / 0 warn / 1 red flag, graduated |
+| Tests | 14/14 passing, typecheck and production build clean |
+
+## Verify in 90 seconds (no keys)
+
+```bash
+npm install
+npm test
+npm run build
+npm run start
+```
+
+Open the home page, click **Try the devnet Argos launch**, and compare the case
+file with the pool on Solana Explorer (devnet):
+https://explorer.solana.com/address/CGitrYS3Rio6nkZ2vJEv44GNJeHjAGS1R4oJwptYr3fj?cluster=devnet
+
+Then click **See a mainnet example (Fronk)** for a real graduated launch, and
+open the Baseline screen for the sample behind every percentile.
+
+## Screens
+
+- Home — paste a pool or mint, or open the devnet demo / mainnet example.
+- Case file — verdict stamp, scored terms with baseline percentiles, raw terms,
+  explorer links.
+- Baseline — sample method, distributions, dataset download.
+- Method & Proof — scoring thresholds, honest limits, devnet launch proof.
+
+Screenshots (desktop and phone) are in `docs/`.
+
+## Honest limits
+
+- Argos reads launch terms, not people. It cannot see the creator's other
+  wallets, off-chain promises, or future demand. TERMS CLEAN is not a buy
+  signal.
+- The baseline is a cross-section of indexed launches, not a hall of fame.
+  Beating the median is a low bar when the median locks nothing; verdicts use
+  fixed thresholds for that reason.
+- Holder concentration can be unreadable through public RPCs and is labelled
+  as such when it is.
+- Mainnet is read-only. The only transaction Argos ever sent is its own
+  devnet demo launch. No mainnet spending, no real funds.
+- The demo token's on-chain metadata URI is empty; its icon and metadata JSON
+  ship in `public/` and are not claimed as on-chain.
+
+## Status
+
+Live at https://argos.verdiktlabs.site (Vercel project `argos`, production,
+deployment protection off). X post and Shipmas submission are pending approval. Entry account is the lab account
+@verdiktlabs for both Know Your Builder and the entry post; draft post and
+submit-form fields are in `docs/POST.md`.
