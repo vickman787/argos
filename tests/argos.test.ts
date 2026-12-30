@@ -344,3 +344,128 @@ describe("holder concentration", () => {
     expect(Date.now() - started).toBeLessThan(1500);
   });
 });
+
+import {
+  buildCompareRows,
+  compareOverall,
+  compareSideError,
+  compareUrl,
+  parseCompareParams,
+  swapCompareParams,
+} from "../lib/compare";
+
+describe("compare two launches", () => {
+  const fronkLike = {
+    ...fakeCase,
+    network: "mainnet",
+    poolAddress: "5u9PU61hWzur9xmMkhyjxGwXDR1Nbw75Sq6bzcBrb8cX",
+    tokenName: "Fronk",
+    tokenSymbol: "Fronk",
+    fields: {
+      ...baseFields,
+      startingFeeBps: 25,
+      endingFeeBps: 25,
+      feeSchedulerPeriods: 0,
+      creatorTradingFeePercentage: 0,
+      permanentLockedLiquidityPercentage: 0,
+      unlockedLiquidityPercentage: 89,
+      isMigrated: true,
+      graduationProgress: 1,
+      tokenUpdateAuthority: "CreatorUpdateAuthority",
+      top10HolderPercentage: 99.99,
+    },
+    summary: { pass: 5, warn: 0, fail: 1, headline: "red" },
+  } as unknown as CaseFile;
+  fronkLike.findings = buildFindings(fronkLike.fields, null);
+
+  const creator = (over: Partial<CreatorHistory>): CreatorHistory => ({
+    network: "mainnet",
+    creator: "J4buiCWpnyV1UwdjXDSomp5b2ozUPVCJJoWQmqGkQRLa",
+    totalFound: 1,
+    shown: [],
+    graduated: 0,
+    medianLockPercentage: 100,
+    medianLockSample: 1,
+    ordering: "activation-desc",
+    method: "",
+    readAt: "",
+    ...over,
+  });
+
+  it("marks the safer side per term, ties and unknowns honestly", () => {
+    const rows = buildCompareRows(fakeCase, fronkLike, creator({}), creator({ medianLockPercentage: 0, graduated: 1 }));
+    const byId = Object.fromEntries(rows.map((r) => [r.id, r.winner]));
+    expect(byId["locked-liquidity"]).toBe("a"); // 100% vs 0%
+    expect(byId["anti-sniper"]).toBe("a"); // decaying 50%→1% vs flat 25bps
+    expect(byId["steady-fee"]).toBe("b"); // 25bps flat is cheaper than 100bps steady
+    expect(byId["creator-cut"]).toBe("b"); // 0% vs 50%
+    expect(byId["graduation"]).toBe("b"); // graduated beats on-curve
+    expect(byId["metadata"]).toBe("a"); // immutable beats mutable
+    expect(byId["holders"]).toBe("a"); // 0.25% vs 99.99%
+    expect(byId["creator-history"]).toBe("a"); // median lock 100 vs 0
+  });
+
+  it("unknown holder read gets no marker; identical terms tie", () => {
+    const unreadable = {
+      ...fakeCase,
+      fields: { ...baseFields, top10HolderPercentage: null },
+    } as unknown as CaseFile;
+    unreadable.findings = buildFindings(unreadable.fields, null);
+    const rows = buildCompareRows(unreadable, fakeCase);
+    expect(rows.find((r) => r.id === "holders")?.winner).toBe("unknown");
+    expect(rows.find((r) => r.id === "locked-liquidity")?.winner).toBe("tie");
+    expect(rows.find((r) => r.id === "creator-history")?.winner).toBe("unknown");
+  });
+
+  it("overall line needs a supported margin and never promises a good buy", () => {
+    const rows = buildCompareRows(fakeCase, fronkLike, creator({}), creator({ medianLockPercentage: 0 }));
+    const overall = compareOverall(fakeCase, fronkLike, rows);
+    expect(overall.winner).toBe("a");
+    expect(overall.line).toContain("Safer terms: Argos (ARGOS)");
+    expect(overall.line).toContain("not a promise");
+    const same = compareOverall(fakeCase, fakeCase, buildCompareRows(fakeCase, fakeCase));
+    expect(same.winner).toBe("tie");
+    expect(same.line).toContain("Same launch");
+  });
+
+  it("close rows produce no clear safer side", () => {
+    const near = {
+      ...fakeCase,
+      poolAddress: "5u9PU61hWzur9xmMkhyjxGwXDR1Nbw75Sq6bzcBrb8cX",
+      fields: { ...baseFields, permanentLockedLiquidityPercentage: 90 },
+      summary: { pass: 7, warn: 0, fail: 0, headline: "clean" },
+    } as unknown as CaseFile;
+    near.findings = buildFindings(near.fields, null);
+    const overall = compareOverall(fakeCase, near, buildCompareRows(fakeCase, near));
+    expect(overall.winner).toBe("tie");
+    expect(overall.line).toContain("No clear safer side");
+  });
+
+  it("URL params round-trip, swap, and per-side errors are plain", () => {
+    const p = parseCompareParams({ a: " AAA ", an: "devnet", b: "BBB", bn: "bogus" });
+    expect(p).toEqual({ a: "AAA", an: "devnet", b: "BBB", bn: "auto" });
+    expect(compareUrl(p)).toBe("/compare?a=AAA&an=devnet&b=BBB&bn=auto");
+    expect(swapCompareParams(p)).toEqual({ a: "BBB", an: "auto", b: "AAA", bn: "devnet" });
+    expect(compareSideError("hello world")).toContain("does not look like");
+    expect(compareSideError("CGitrYS3Rio6nkZ2vJEv44GNJeHjAGS1R4oJwptYr3fj")).toBeNull();
+  });
+});
+
+describe("compare overall red-flag tiebreak", () => {
+  it("tied rows with fewer red flags still names the safer side", () => {
+    const rows = [
+      { id: "x", label: "x", a: { value: "", percentile: null, note: null }, b: { value: "", percentile: null, note: null }, winner: "a" as const, reason: "" },
+      { id: "y", label: "y", a: { value: "", percentile: null, note: null }, b: { value: "", percentile: null, note: null }, winner: "b" as const, reason: "" },
+    ];
+    const clean = { ...fakeCase } as CaseFile;
+    const flagged = {
+      ...fakeCase,
+      poolAddress: "5u9PU61hWzur9xmMkhyjxGwXDR1Nbw75Sq6bzcBrb8cX",
+      summary: { pass: 5, warn: 0, fail: 1, headline: "red" },
+    } as unknown as CaseFile;
+    const overall = compareOverall(clean, flagged, rows);
+    expect(overall.winner).toBe("a");
+    expect(overall.line).toContain("terms tied 1 to 1");
+    expect(overall.line).toContain("fewer red flags");
+  });
+});

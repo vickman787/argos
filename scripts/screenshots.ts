@@ -12,6 +12,11 @@ const BASE = process.env.ARGOS_URL || "http://localhost:3107";
 const SCREENS: { name: string; path: string; waitFor: string }[] = [
   { name: "home", path: "/", waitFor: "text=Before you buy the launch" },
   { name: "case", path: `/case?address=${demo.pool}&network=devnet`, waitFor: "text=TERMS CLEAN" },
+  {
+    name: "compare",
+    path: `/compare?a=${demo.pool}&an=devnet&b=5u9PU61hWzur9xmMkhyjxGwXDR1Nbw75Sq6bzcBrb8cX&bn=mainnet`,
+    waitFor: "text=Safer terms:",
+  },
   { name: "baseline", path: "/baseline", waitFor: "text=real launches, read from chain" },
   { name: "method", path: "/method", waitFor: "text=How Argos scores a launch" },
 ];

@@ -63,10 +63,19 @@ the file TERMS CLEAN, CAUTION or RED FLAGS.
    41, all graduated, median liquidity locked 0%. Meteora's DBC index has no
    creator filter (verified live), so this is an on-chain count, with
    aggregates withheld above 500 pools rather than estimated.
-6. **Tests and build.** 27/27 Vitest tests pass (address parsing, percentiles,
+6. **Compare two launches.** `/compare` stamps both verdicts side by side and
+   marks the safer side on eight terms (locked liquidity, anti-sniper fee,
+   steady fee, creator share, graduation, metadata authority, holder
+   concentration, creator history), with ties and not-readable terms labelled
+   instead of guessed. The preset — Argos devnet vs mainnet Fronk — ties 3–3
+   on terms, and Argos is named safer only because it carries no red flag
+   against Fronk's one. Compare links are shareable
+   (`/compare?a=…&an=devnet&b=…&bn=mainnet`); cross-network compares are
+   labelled. "Safer terms" is never presented as a buy signal.
+7. **Tests and build.** 33/33 Vitest tests pass (address parsing, percentiles,
    verdict thresholds, config extraction, share text/card terms, creator
-   aggregation, holder math/fallback/timeout), typecheck clean, production
-   build passes.
+   aggregation, holder math/fallback/timeout, compare winner/tie/overall/URL
+   rules), typecheck clean, production build passes.
 
 ## How Meteora is used
 
@@ -89,7 +98,8 @@ the file TERMS CLEAN, CAUTION or RED FLAGS.
 | Graduation threshold (SOL-quoted, n=87) | Median 64.32 SOL |
 | Devnet demo verdict | 7 pass / 0 warn / 0 red flags, TERMS CLEAN |
 | Mainnet example (Fronk) verdict | 5 pass / 0 warn / 1 red flag, graduated |
-| Tests | 27/27 passing, typecheck and production build clean |
+| Tests | 33/33 passing, typecheck and production build clean |
+| Compare preset (Argos devnet vs Fronk) | Terms tied 3–3, 1 tied, 1 not readable; Argos safer on red flags (0 vs 1) |
 | Cold case read (measured 2026-12-30) | ~2.3s local for devnet demo and Fronk; holder read budget 4s, no retries |
 | Creator history (serial mainnet creator sampled) | 41 launches, 41 graduated, median locked 0% |
 
@@ -115,6 +125,8 @@ open the Baseline screen for the sample behind every percentile.
 - Case file — verdict stamp, scored terms with baseline percentiles, shareable
   verdict card (copy link / post text / download), creator history counted
   on-chain, raw terms, explorer links.
+- Compare — two launches side by side, safer-side marker per term, shareable
+  compare link, Argos-vs-Fronk preset.
 - Baseline — sample method, distributions, dataset download.
 - Method & Proof — scoring thresholds, honest limits, devnet launch proof.
 

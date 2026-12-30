@@ -76,6 +76,18 @@ export default function Home() {
               See a mainnet example{baseline.example.symbol ? ` (${baseline.example.symbol})` : ""}
             </button>
           )}
+          {baseline.example?.pool && (
+            <button
+              className="chip ivory"
+              onClick={() =>
+                router.push(
+                  `/compare?a=${demo.pool}&an=devnet&b=${baseline.example.pool}&bn=mainnet`,
+                )
+              }
+            >
+              Compare Argos vs {baseline.example.symbol ?? "mainnet example"}
+            </button>
+          )}
         </div>
         {error && (
           <div className="error" role="alert">

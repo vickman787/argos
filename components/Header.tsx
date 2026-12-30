@@ -6,9 +6,18 @@ import { FeatherMark } from "./Logo";
 
 const NAV = [
   { href: "/case", label: "Case file" },
+  { href: "/compare", label: "Compare" },
   { href: "/baseline", label: "Baseline" },
   { href: "/method", label: "Method" },
   { href: "/method#proof", label: "Proof" },
+];
+
+// Phone bottom nav caps at five items including Home; Proof stays in the header.
+const BOTTOM_NAV = [
+  { href: "/case", label: "Case" },
+  { href: "/compare", label: "Compare" },
+  { href: "/baseline", label: "Baseline" },
+  { href: "/method", label: "Method" },
 ];
 
 export function Header() {
@@ -34,11 +43,11 @@ export function Header() {
       </header>
       <nav className="bottom-nav" aria-label="Main mobile">
         <Link href="/" className={pathname === "/" ? "bottom-link active" : "bottom-link"}>Home</Link>
-        {NAV.map((item) => (
+        {BOTTOM_NAV.map((item) => (
           <Link
             key={item.label}
             href={item.href}
-            className={pathname === item.href.split("#")[0] ? "bottom-link active" : "bottom-link"}
+            className={pathname === item.href ? "bottom-link active" : "bottom-link"}
           >
             {item.label}
           </Link>

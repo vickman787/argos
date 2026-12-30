@@ -115,6 +115,23 @@ pass/warn/red counts, liquidity locked, anti-sniper fee and creator share
 with baseline percentiles. It is also the case page's og:image. Copy-ready
 post text is generated in `lib/share.ts`; Argos never posts it.
 
+## Comparing two launches
+
+`/compare?a=<pool-or-mint>&an=<network>&b=<pool-or-mint>&bn=<network>` reads
+both case files in parallel (same caches and bounded holder budget) and marks
+the safer side on eight terms: permanent locked liquidity (higher wins),
+anti-sniper fee (verdict rank first, then decaying scheduler over flat fee),
+steady fee (lower), creator fee share (lower), graduation (graduated beats
+on-curve, then curve progress), metadata authority (immutable beats mutable),
+top-10 holder concentration (lower; no marker when either side is not
+readable), and creator history (higher median locked liquidity, fewer prior
+launches breaks a tie). Ties are labelled tied. The overall "safer terms"
+line appears only with a margin of two or more term wins, or a smaller margin
+backed by fewer red flags — the Argos-vs-Fronk preset ties 3–3 on terms and
+Argos is named safer on its 0 red flags against Fronk's 1. Otherwise Argos
+says there is no clear safer side. Cross-network compares are labelled;
+holder reads and creator history stay on each launch's own network.
+
 ## Honest limits
 
 - Argos reads launch terms. It does not read the creator's other wallets,
