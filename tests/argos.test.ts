@@ -161,3 +161,89 @@ describe("extractFields", () => {
     expect(fields.dynamicFeeEnabled).toBe(true);
   });
 });
+
+import { caseUrl, headlineTerms, shareCardUrl, shareText, stampText } from "../lib/share";
+import { creatorSummaryLine, median, type CreatorHistory } from "../lib/creator";
+import type { CaseFile } from "../lib/types";
+
+const fakeCase = {
+  network: "devnet",
+  poolAddress: "CGitrYS3Rio6nkZ2vJEv44GNJeHjAGS1R4oJwptYr3fj",
+  tokenName: "Argos",
+  tokenSymbol: "ARGOS",
+  fields: { ...baseFields },
+  findings: buildFindings(baseFields, null),
+  summary: { pass: 7, warn: 0, fail: 0, headline: "clean" },
+  baseline: { n: 99, sampledAt: "2026-12-30", method: "sample" },
+} as unknown as CaseFile;
+
+describe("share verdict", () => {
+  it("stamps clean, caution and red from summary counts", () => {
+    expect(stampText(fakeCase)).toBe("TERMS CLEAN");
+    expect(stampText({ summary: { pass: 5, warn: 1, fail: 0, headline: "" } })).toBe("CAUTION");
+    expect(stampText({ summary: { pass: 5, warn: 0, fail: 1, headline: "" } })).toBe("RED FLAGS");
+  });
+  it("builds case and card URLs on the live origin", () => {
+    expect(caseUrl(fakeCase)).toBe(
+      "https://argos.verdiktlabs.site/case?address=CGitrYS3Rio6nkZ2vJEv44GNJeHjAGS1R4oJwptYr3fj&network=devnet",
+    );
+    expect(shareCardUrl(fakeCase)).toContain("/api/share-card?address=CGitrY");
+  });
+  it("share text carries verdict, counts, lock and link, and never auto-posts", () => {
+    const text = shareText(fakeCase);
+    expect(text).toContain("TERMS CLEAN");
+    expect(text).toContain("7 pass / 0 warn / 0 red flags");
+    expect(text).toContain("100%");
+    expect(text).toContain("https://argos.verdiktlabs.site/case?");
+  });
+  it("headline terms are lock, anti-sniper and creator cut from findings", () => {
+    const terms = headlineTerms(fakeCase);
+    expect(terms.map((t) => t.label)).toEqual([
+      "Liquidity locked at graduation",
+      "Anti-sniper fee",
+      "Creator share of fees",
+    ]);
+    expect(terms[0].value).toBe("100%");
+  });
+});
+
+describe("creator history aggregation", () => {
+  const history = (over: Partial<CreatorHistory>): CreatorHistory => ({
+    network: "mainnet",
+    creator: "J4buiCWpnyV1UwdjXDSomp5b2ozUPVCJJoWQmqGkQRLa",
+    totalFound: 1,
+    shown: [],
+    graduated: 1,
+    medianLockPercentage: 0,
+    medianLockSample: 1,
+    ordering: "activation-desc",
+    method: "",
+    readAt: "",
+    ...over,
+  });
+  it("median handles odd, even and empty", () => {
+    expect(median([0, 0, 100])).toBe(0);
+    expect(median([0, 100])).toBe(50);
+    expect(median([])).toBeNull();
+  });
+  it("only-launch and zero-launch lines are graceful", () => {
+    expect(creatorSummaryLine(history({}))).toContain("Only launch found");
+    expect(creatorSummaryLine(history({ totalFound: 0 }))).toContain("No DBC launches");
+  });
+  it("multi-launch line states total, graduated and median with sample", () => {
+    const line = creatorSummaryLine(
+      history({ totalFound: 41, graduated: 3, medianLockPercentage: 0, medianLockSample: 41 }),
+    );
+    expect(line).toContain("41 launches found");
+    expect(line).toContain("3 graduated");
+    expect(line).toContain("median liquidity locked 0% (across 41 read)");
+  });
+  it("omits aggregates that were not computed", () => {
+    const line = creatorSummaryLine(
+      history({ totalFound: 224556, graduated: null, medianLockPercentage: null, medianLockSample: 0 }),
+    );
+    expect(line).toContain("224556 launches found");
+    expect(line).not.toContain("graduated");
+    expect(line).not.toContain("median");
+  });
+});

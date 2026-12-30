@@ -16,7 +16,7 @@ Built: a forensic case file for Meteora DBC launches. Paste a pool or mint and A
 Launched our own ARGOS token on devnet via DBC with a safe preset (50%→1% anti-sniper decay, 100% permanent locked) and ran Argos on it: TERMS CLEAN, 7 pass / 0 warn / 0 red flags.
 
 Live: https://argos.verdiktlabs.site
-Next: mainnet holder reads via a provider RPC, then creator history across launches.
+Every case file also stamps a shareable verdict card and counts the creator's other DBC launches on-chain. Next: mainnet holder reads via a provider RPC.
 
 @MeteoraEco #Shipmas
 ```
