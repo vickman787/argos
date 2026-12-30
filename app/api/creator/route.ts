@@ -23,7 +23,14 @@ export async function GET(request: NextRequest) {
   if (hit && Date.now() - hit.at < CACHE_MS) return NextResponse.json(hit.body);
 
   try {
-    const history = await fetchCreatorHistory(network, parsed.address, currentPool);
+    // Shared launchpad wallets can hold 200k+ pools; bound the read so the
+    // case file (which loads this separately) is never held hostage.
+    const history = await Promise.race([
+      fetchCreatorHistory(network, parsed.address, currentPool),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("creator history timed out")), 25_000),
+      ),
+    ]);
     cache.set(key, { at: Date.now(), body: history });
     return NextResponse.json(history);
   } catch {

@@ -1,4 +1,4 @@
-import { fetchCase } from "./chain";
+import { CaseTimeoutError, fetchCase } from "./chain";
 import { baseline } from "./baseline";
 import type { CaseFile, Network } from "./types";
 import demoJson from "@/data/demo.json";
@@ -23,7 +23,10 @@ export async function getCaseCached(
     address === demoJson.pool || address === demoJson.mint
       ? { name: demoJson.name, symbol: demoJson.symbol }
       : null;
-  const caseFile = await fetchCase(address, hint, baseline, knownToken).catch(() => null);
+  const caseFile = await fetchCase(address, hint, baseline, knownToken).catch((err) => {
+    if (err instanceof CaseTimeoutError) throw err;
+    return null;
+  });
   if (caseFile) cache.set(key, { at: Date.now(), body: caseFile });
   return caseFile;
 }

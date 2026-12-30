@@ -147,8 +147,9 @@ a:hover { text-decoration: underline; }
 .addr code { font-family: var(--mono); font-size: 12px; word-break: break-all; color: var(--ivory); }
 .copy-btn {
   margin-left: 8px; background: transparent; border: 1px solid var(--card-border); color: var(--muted);
-  border-radius: 999px; padding: 5px 11px; min-height: 32px; font-size: 12px; cursor: pointer; vertical-align: middle;
+  border-radius: 999px; padding: 9px 14px; min-height: 40px; font-size: 12px; cursor: pointer; vertical-align: middle;
 }
+.addr code a { display: inline-block; padding: 6px 0; }
 
 .findings { display: grid; gap: 12px; margin-top: 18px; }
 .finding { padding: 18px 20px; }
@@ -250,7 +251,8 @@ tr.current-row td { background: rgba(201, 162, 39, 0.08); }
   margin: 8px 0 6px; line-height: 1.15; overflow-wrap: anywhere;
 }
 .compare-side .stamp { margin-top: 6px; }
-.compare-case-link { margin: 16px 0 0; font-size: 15px; font-weight: 600; }
+.compare-case-link { margin: 10px 0 0; font-size: 15px; font-weight: 600; }
+.compare-case-link a { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 2px; }
 .compare-rows { margin-top: 16px; border-top: 1px solid rgba(201, 162, 39, 0.18); }
 .compare-row {
   display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 14px;
@@ -289,3 +291,19 @@ tr.current-row td { background: rgba(201, 162, 39, 0.08); }
 .compare-input-row select { flex: 0 1 132px; min-width: 0; }
 .compare-input-row { display: grid; grid-template-columns: minmax(0, 1fr) 118px; }
 .compare-input-row select { width: 118px; }
+
+/* Discover strip: first page of the DBC index (not chronological). */
+.discover-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; }
+.discover-card {
+  display: flex; flex-direction: column; gap: 6px; min-height: 44px;
+  background: rgba(11, 14, 26, 0.55); border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm); padding: 14px 16px; color: var(--ivory);
+}
+.discover-card:hover { text-decoration: none; border-color: var(--teal); }
+.discover-name { font-weight: 800; font-size: 16px; overflow-wrap: anywhere; }
+.discover-name small { color: var(--muted); font-weight: 600; }
+.discover-meta { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.discover-counts { display: flex; gap: 14px; font-size: 13px; margin-top: 2px; }
+.discover-counts .pass { color: var(--teal); }
+.discover-counts .warn { color: var(--amber); }
+.discover-counts .fail { color: var(--red); }

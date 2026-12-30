@@ -11,7 +11,15 @@ export async function GET(request: NextRequest) {
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
   const hint = networkHint(request.nextUrl.searchParams.get("network"));
-  const caseFile = await getCaseCached(parsed.address, hint);
+  let caseFile;
+  try {
+    caseFile = await getCaseCached(parsed.address, hint);
+  } catch {
+    return NextResponse.json(
+      { error: "Argos could not read that launch from chain in time. Try again in a minute." },
+      { status: 502 },
+    );
+  }
   if (!caseFile) {
     return NextResponse.json(
       {

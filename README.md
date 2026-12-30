@@ -72,10 +72,19 @@ the file TERMS CLEAN, CAUTION or RED FLAGS.
    against Fronk's one. Compare links are shareable
    (`/compare?a=…&an=devnet&b=…&bn=mainnet`); cross-network compares are
    labelled. "Safer terms" is never presented as a buy signal.
-7. **Tests and build.** 33/33 Vitest tests pass (address parsing, percentiles,
-   verdict thresholds, config extraction, share text/card terms, creator
-   aggregation, holder math/fallback/timeout, compare winner/tie/overall/URL
-   rules), typecheck clean, production build passes.
+7. **Discovery strip, labelled honestly.** Home shows eight launches from the
+   first page of Meteora's DBC index with config-terms-only counts. The index
+   is not chronological (verified live: `created_at` jumps around, some
+   entries are 0), so the strip says "From the DBC index", never "latest".
+8. **Tests, build, stress.** 35/35 Vitest tests pass (address parsing incl.
+   pasted-URL extraction, percentiles, verdict thresholds, config extraction,
+   share text/card terms, creator aggregation, holder math/fallback/timeout,
+   compare winner/tie/overall/URL rules), typecheck clean, production build
+   passes. A purpose stress run (`scripts/stress.ts`, `scripts/phone-walk.ts`,
+   results in `docs/STRESS.md`) covers mint vs pool on both networks,
+   wrong-network and garbage input, non-DBC and Token-2022 mints, compare
+   edge cases, share-card failures, creator bounds and every public route:
+   43 pass / 0 fail, phone and desktop walks clean.
 
 ## How Meteora is used
 
@@ -98,7 +107,8 @@ the file TERMS CLEAN, CAUTION or RED FLAGS.
 | Graduation threshold (SOL-quoted, n=87) | Median 64.32 SOL |
 | Devnet demo verdict | 7 pass / 0 warn / 0 red flags, TERMS CLEAN |
 | Mainnet example (Fronk) verdict | 5 pass / 0 warn / 1 red flag, graduated |
-| Tests | 33/33 passing, typecheck and production build clean |
+| Tests | 35/35 passing, typecheck and production build clean |
+| Purpose stress (`docs/STRESS.md`) | 43 pass / 0 fail; non-DBC mint plain-404 in ~0.4s |
 | Compare preset (Argos devnet vs Fronk) | Terms tied 3–3, 1 tied, 1 not readable; Argos safer on red flags (0 vs 1) |
 | Cold case read (measured 2026-12-30) | ~2.3s local for devnet demo and Fronk; holder read budget 4s, no retries |
 | Creator history (serial mainnet creator sampled) | 41 launches, 41 graduated, median locked 0% |
@@ -121,7 +131,8 @@ open the Baseline screen for the sample behind every percentile.
 
 ## Screens
 
-- Home — paste a pool or mint, or open the devnet demo / mainnet example.
+- Home — paste a pool, mint or explorer link; devnet demo / mainnet example
+  chips; "From the DBC index" discovery strip with config-terms counts.
 - Case file — verdict stamp, scored terms with baseline percentiles, shareable
   verdict card (copy link / post text / download), creator history counted
   on-chain, raw terms, explorer links.
@@ -131,6 +142,17 @@ open the Baseline screen for the sample behind every percentile.
 - Method & Proof — scoring thresholds, honest limits, devnet launch proof.
 
 Screenshots (desktop and phone) are in `docs/`.
+
+## Build findings (stress run, 2026-12-30)
+
+Full table in `docs/STRESS.md`. Bugs found by racing the real flows and fixed
+before entry: pasted explorer URLs were rejected (now the address is
+extracted, and a tx signature can never be sliced into a fake address);
+non-DBC and wrong-network reads paid both networks sequentially (~8s for a
+Token-2022 mint, now ~0.4s with parallel resolution); case and creator reads
+had no hard budget (now 30s / 25s with plain errors, never a fake
+"not found"); copy and compare links were under 40px tap targets (now
+40–44px). Remaining sub-40px items are inline text links in sentences.
 
 ## Honest limits
 

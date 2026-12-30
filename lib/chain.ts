@@ -223,9 +223,36 @@ async function buildCase(
   };
 }
 
+async function fetchCaseOnNetwork(
+  network: Network,
+  address: string,
+  baseline: Baseline | null,
+  knownToken?: { name: string; symbol: string } | null,
+): Promise<CaseFile | null> {
+  const direct = await buildCase(network, address, "pool", baseline, knownToken).catch(() => null);
+  if (direct) return direct;
+  if (network === "mainnet") {
+    const indexed = await datapiLookup(address);
+    if (indexed && indexed.token_x.address === address) {
+      return buildCase("mainnet", indexed.address, "mint", baseline, knownToken).catch(() => null);
+    }
+    return null;
+  }
+  const connection = new Connection(RPC_URLS.devnet, "confirmed");
+  const client = new DynamicBondingCurveClient(connection, "confirmed");
+  const found = await client.state.getPoolByBaseMint(new PublicKey(address)).catch(() => null);
+  if (!found) return null;
+  return buildCase("devnet", found.publicKey.toBase58(), "mint", baseline, knownToken).catch(() => null);
+}
+
+/** Thrown when chain reads exceed the hard budget; routes turn it into a plain 502. */
+export class CaseTimeoutError extends Error {}
+
 /**
- * Resolve a pasted address to a case file.
- * Tries the hinted network first, then the other; pool address first, then token mint.
+ * Resolve a pasted address to a case file. Both networks are read in
+ * parallel (pool address first, then token mint, per network); the hinted
+ * network wins if both somehow resolve. Wrong-network pastes and non-DBC
+ * tokens therefore cost one network's latency, not two. Hard 30s budget.
  */
 export async function fetchCase(
   address: string,
@@ -233,25 +260,22 @@ export async function fetchCase(
   baseline: Baseline | null,
   knownToken?: { name: string; symbol: string } | null,
 ): Promise<CaseFile | null> {
-  const order: Network[] = hint === "devnet" ? ["devnet", "mainnet"] : ["mainnet", "devnet"];
-  for (const network of order) {
-    const direct = await buildCase(network, address, "pool", baseline, knownToken).catch(() => null);
-    if (direct) return direct;
-    if (network === "mainnet") {
-      const indexed = await datapiLookup(address);
-      if (indexed && indexed.token_x.address === address) {
-        const viaMint = await buildCase("mainnet", indexed.address, "mint", baseline, knownToken).catch(() => null);
-        if (viaMint) return viaMint;
-      }
-    } else {
-      const connection = new Connection(RPC_URLS.devnet, "confirmed");
-      const client = new DynamicBondingCurveClient(connection, "confirmed");
-      const found = await client.state.getPoolByBaseMint(new PublicKey(address)).catch(() => null);
-      if (found) {
-        const viaMint = await buildCase("devnet", found.publicKey.toBase58(), "mint", baseline, knownToken).catch(() => null);
-        if (viaMint) return viaMint;
-      }
-    }
+  const preferred: Network = hint === "devnet" ? "devnet" : "mainnet";
+  const other: Network = preferred === "devnet" ? "mainnet" : "devnet";
+  const work = (async () => {
+    const [first, second] = await Promise.all([
+      fetchCaseOnNetwork(preferred, address, baseline, knownToken),
+      fetchCaseOnNetwork(other, address, baseline, knownToken),
+    ]);
+    return first ?? second;
+  })();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const budget = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new CaseTimeoutError("case read timed out")), 30_000);
+  });
+  try {
+    return await Promise.race([work, budget]);
+  } finally {
+    clearTimeout(timer);
   }
-  return null;
 }

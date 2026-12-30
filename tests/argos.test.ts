@@ -54,6 +54,19 @@ describe("parseAddress", () => {
     expect(parseAddress("0OIl0OIl0OIl0OIl0OIl0OIl0OIl0OIl").ok).toBe(false);
     expect(parseAddress("abc").ok).toBe(false);
   });
+  it("extracts the address from a pasted explorer URL", () => {
+    expect(
+      parseAddress(
+        "https://explorer.solana.com/address/CGitrYS3Rio6nkZ2vJEv44GNJeHjAGS1R4oJwptYr3fj?cluster=devnet",
+      ),
+    ).toEqual({ ok: true, address: "CGitrYS3Rio6nkZ2vJEv44GNJeHjAGS1R4oJwptYr3fj" });
+  });
+  it("never slices an address out of a tx signature", () => {
+    const sig =
+      "4Gv1634xHHFx2Ktsy7CLe2ZqtBrpzA7epzgG3vmLU7cnduhV2uxMiWJtzT9jES1jJrJXkERDN5MozXUuLnKyjFJX";
+    expect(parseAddress(sig).ok).toBe(false);
+    expect(parseAddress(`https://explorer.solana.com/tx/${sig}?cluster=devnet`).ok).toBe(false);
+  });
   it("shortens long addresses", () => {
     expect(shortAddress("CGitrYS3Rio6nkZ2vJEv44GNJeHjAGS1R4oJwptYr3fj")).toBe("CGitrY…tYr3fj");
   });

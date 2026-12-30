@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FeatherMark } from "@/components/Logo";
+import { DiscoverStrip } from "@/components/DiscoverStrip";
 import { parseAddress } from "@/lib/address";
 import demo from "@/data/demo.json";
 import { baseline } from "@/lib/baseline";
@@ -95,6 +96,8 @@ export default function Home() {
           </div>
         )}
       </section>
+
+      <DiscoverStrip />
 
       <section className="dossier section">
         <h2>What Argos checks</h2>

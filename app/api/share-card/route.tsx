@@ -64,7 +64,7 @@ export async function GET(request: NextRequest) {
   const parsed = parseAddress(request.nextUrl.searchParams.get("address") ?? "");
   if (!parsed.ok) return new Response(parsed.error, { status: 400 });
   const hint = networkHint(request.nextUrl.searchParams.get("network"));
-  const caseFile = await getCaseCached(parsed.address, hint);
+  const caseFile = await getCaseCached(parsed.address, hint).catch(() => null);
   if (!caseFile) return new Response("No Meteora DBC launch found for that address.", { status: 404 });
 
   const kind = stampKind(caseFile);
