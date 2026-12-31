@@ -22,7 +22,7 @@ where a long link sits (posts 5 and 7).
 **Post 1 (225 chars, image attached: `docs/share-card-devnet.png`)**
 
 ```text
-1/10 Day 5 of #Shipmas: Ship It. Argos is a forensic case file for Meteora DBC launches. Before you buy the launch, open its case file. Built for buyers checking terms first. Live: https://argos.verdiktlabs.site @MeteoraEco #Shipmas
+1/10 Day 5: Ship It. Argos is a forensic case file for Meteora DBC launches. Before you buy the launch, open its case file. Built for buyers checking terms first. Live: https://argos.verdiktlabs.site @MeteoraEco
 ```
 
 **Post 2 (258 chars)**
@@ -52,7 +52,7 @@ where a long link sits (posts 5 and 7).
 **Post 6 (238 chars)**
 
 ```text
-6/10 Creator history counts the creator's other DBC launches straight from chain. One sampled serial creator has 41 launches, all graduated, median locked 0%. Holder concentration too: Fronk's top holder is 99.99% across 7 token accounts.
+6/10 Creator history counts the creator's other DBC launches straight from chain. One sampled serial creator has 41 launches, all graduated, median locked 0%. Holder concentration too: Fronk's top 10 hold 99.99% across 7 token accounts.
 ```
 
 **Post 7 (207 chars)**
@@ -76,14 +76,14 @@ where a long link sits (posts 5 and 7).
 **Post 10 (191 chars)**
 
 ```text
-10/10 Next: holder reads through a provider RPC so devnet cases stop saying not readable. Try it: https://argos.verdiktlabs.site Code: https://github.com/vickman787/argos A hundred eyes on every Meteora launch.
+10/10 Next: holder reads through a provider RPC so devnet cases stop saying not readable. Try it: https://argos.verdiktlabs.site Code: https://github.com/vickman787/argos A hundred eyes on every Meteora launch. #Shipmas
 ```
 
 Every claim above is shipped and verified live 2026-12-30 and matches
 `README.md`: case files, 99-launch baseline (median 0% locked, flat 25 bps,
 no decay), devnet launch (50% to 1% over 300s, 100% permanent locked,
 7 pass / 0 warn / 0 red flags), creator history (serial creator 41 launches,
-all graduated, median locked 0%), holder reads (Fronk top holder 99.99%
+all graduated, median locked 0%), holder reads (Fronk top 10 hold 99.99%
 across 7 token accounts; devnet labelled not readable), compare (Argos vs
 Fronk tied 3 to 3, Argos safer on red flags 0 vs 1), share cards, discovery
 strip. Stress results in `docs/STRESS.md` (43 pass / 0 fail), tests 35/35.
@@ -103,7 +103,7 @@ strip. Stress results in `docs/STRESS.md` (43 pass / 0 fail), tests 35/35.
 | Field | Value |
 | --- | --- |
 | X handle | @verdiktlabs |
-| Post link | [paste the X post URL after posting] |
+| Post link | https://x.com/verdiktlabs/status/2138246754558734631 |
 | Project name | Argos |
 | Project / transaction link | https://explorer.solana.com/address/CGitrYS3Rio6nkZ2vJEv44GNJeHjAGS1R4oJwptYr3fj?cluster=devnet |
 | Devnet screenshot | Yes — attach `docs/screenshot-case-desktop.png` |
@@ -118,10 +118,8 @@ Useful extra links if the form allows them:
 
 ## Checklist before submitting
 
-1. **Know Your Builder profile set up with @verdiktlabs** (his manual step;
-   entry allowed while under review, points need the profile). Same handle
-   as the post or the points will not match.
+1. **Know Your Builder submitted 2026-12-30 under @verdiktlabs, status under review.** Receipt db1be30d-d548-41bc-a787-2610da21f193, Telegram connected.
 2. Thread published from @verdiktlabs: all 10 posts in order, @MeteoraEco
-   and #Shipmas in post 1, share-card image attached to post 1.
-3. Form submitted with the fields above before Dec 31, 2026 23:59 UTC.
+   @MeteoraEco in post 1, #Shipmas in post 10 (last), share-card image attached to post 1.
+3. Form submitted 2026-12-30: “CHALLENGE 5 IN — Ship it · +40/60/80 buildpoints, pending review.” Card shows @verdiktlabs PENDING REVIEW; no receipt number. Form had no upload field; devnet explorer link submitted instead of screenshot checkbox.
 4. Verify the post link opens signed-out and the form confirms receipt.

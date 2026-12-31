@@ -146,7 +146,7 @@ holder reads and creator history stay on each launch's own network.
   in parallel with raw, retry-free calls inside a 4-second budget (6s on a
   provider RPC) and excludes the bonding-curve vault; first success wins
   and the case file names the route used. Mainnet Token-2022 launches read
-  via the token-account scan (Fronk: 7 accounts, top holder 99.99%). When
+  via the token-account scan (Fronk: 7 accounts, top 10 hold 99.99%). When
   both routes fail, the check shows "not readable", is not scored, and the
   case/card still render in seconds. Setting server-only
   `SOLANA_RPC_URL` / `SOLANA_DEVNET_RPC_URL` (a provider RPC with an
